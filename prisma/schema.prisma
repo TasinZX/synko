@@ -1,0 +1,376 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  SUPERVISOR
+  LEAD
+  AGENT
+  SUPPORT
+  VIEWER
+}
+
+model CustomRole {
+  id          String   @id @default(cuid())
+  teamId      String
+  name        String
+  description String   @default("")
+  permissions String   @default("[]")
+  color       String   @default("#5e6ad2")
+  createdAt   DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, name])
+}
+
+enum ConversationStatus {
+  NEW
+  ASSIGNED
+  PENDING
+  APPROVED
+  CLOSED
+}
+
+enum SubscriptionPlan {
+  FREE
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  passwordHash  String
+  avatar        String?
+  preferences   String?
+  department    String?
+  position      String?
+  bio           String?
+  onboardedAt          DateTime?
+  extensionConnectedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  ownedTeams    Team[]    @relation("TeamOwner")
+  memberships   TeamMember[]
+  assignments   Conversation[] @relation("AssignedAgent")
+  messages      Message[]
+  notes         Note[]
+  notifications Notification[]
+  sessions      Session[]
+  channelMemberships ChannelMember[]
+  chatMessages       ChatMessage[]
+  chatReactions      ChatReaction[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+}
+
+model Team {
+  id            String           @id @default(cuid())
+  name          String
+  slug          String           @unique
+  plan          SubscriptionPlan @default(FREE)
+  ownerId       String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  owner         User             @relation("TeamOwner", fields: [ownerId], references: [id])
+  members       TeamMember[]
+  conversations Conversation[]
+  invitations   Invitation[]
+  tags          Tag[]
+  templates     Template[]
+  fiverrAccounts FiverrAccount[]
+  auditLogs     AuditLog[]
+  settings      TeamSettings?
+  channels      Channel[]
+  automationRules AutomationRule[]
+  customRoles   CustomRole[]
+}
+
+model AutomationRule {
+  id              String   @id @default(cuid())
+  teamId          String
+  fiverrAccountId String?
+  name            String
+  description     String   @default("")
+  type            String
+  trigger         String
+  action          String
+  enabled         Boolean  @default(true)
+  triggerCount    Int     @default(0)
+  lastTriggeredAt DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  team        Team     @relation(fields: [teamId], references: [id])
+}
+
+model TeamMember {
+  id              String   @id @default(cuid())
+  role            Role     @default(AGENT)
+  customRoleId    String?
+  status          String   @default("offline")
+  suspended       Boolean  @default(false)
+  instructions    String?
+  responsibilities String?
+  maxCapacity     Int      @default(10)
+  lastActiveAt    DateTime?
+  userId          String
+  teamId          String
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId])
+}
+
+model Invitation {
+  id        String   @id @default(cuid())
+  email     String
+  role      Role     @default(AGENT)
+  teamId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+}
+
+model Conversation {
+  id              String             @id @default(cuid())
+  fiverrUsername   String?
+  fiverrConvId    String?            @unique
+  fiverrAccountId String?
+  subject         String?
+  status          ConversationStatus @default(NEW)
+  priority        Int                @default(0)
+  assignedToId    String?
+  teamId          String
+  aiSummary       String?
+  aiCategory      String?
+  lastMessageAt   DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  assignedTo    User?          @relation("AssignedAgent", fields: [assignedToId], references: [id])
+  team          Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  fiverrAccount FiverrAccount? @relation(fields: [fiverrAccountId], references: [id])
+  messages      Message[]
+  notes         Note[]
+  tags          ConversationTag[]
+
+  @@index([teamId, status])
+  @@index([assignedToId])
+  @@index([fiverrAccountId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  content        String
+  isFromClient   Boolean  @default(true)
+  isApproved     Boolean  @default(false)
+  isPending      Boolean  @default(false)
+  isSent         Boolean  @default(false)
+  senderId       String?
+  conversationId String
+  fiverrMsgId    String?  @unique
+  createdAt      DateTime @default(now())
+
+  sender       User?        @relation(fields: [senderId], references: [id])
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+model Note {
+  id             String   @id @default(cuid())
+  content        String
+  authorId       String
+  conversationId String
+  createdAt      DateTime @default(now())
+
+  author       User         @relation(fields: [authorId], references: [id])
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+model Tag {
+  id     String @id @default(cuid())
+  name   String
+  color  String @default("#6366f1")
+  teamId String
+
+  team          Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  conversations ConversationTag[]
+
+  @@unique([name, teamId])
+}
+
+model ConversationTag {
+  conversationId String
+  tagId          String
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  tag          Tag          @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, tagId])
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  name      String
+  content   String
+  teamId    String
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  userId    String
+  link      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model FiverrAccount {
+  id             String   @id @default(cuid())
+  fiverrUsername  String
+  displayName    String?
+  avatar         String?
+  isConnected    Boolean  @default(false)
+  lastSyncAt     DateTime?
+  teamId         String
+  createdAt      DateTime @default(now())
+
+  team          Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+
+  @@unique([fiverrUsername, teamId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  teamId    String
+  actorId   String?
+  actorName String
+  type      String
+  target    String?
+  content   String
+  metadata  String?
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, createdAt])
+}
+
+model TeamSettings {
+  id              String  @id @default(cuid())
+  teamId          String  @unique
+  requireApproval Boolean @default(true)
+  autoAssign      Boolean @default(false)
+  routingMode     String  @default("round_robin")
+  responseGoalMin Int     @default(5)
+  slaMinutes      Int     @default(120)
+  updatedAt       DateTime @updatedAt
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+}
+
+model Channel {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  isPrivate   Boolean  @default(false)
+  isDm        Boolean  @default(false)
+  archived    Boolean  @default(false)
+  teamId      String
+  createdById String
+  createdAt   DateTime @default(now())
+
+  team     Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  members  ChannelMember[]
+  messages ChatMessage[]
+
+  @@index([teamId])
+}
+
+model ChannelMember {
+  id         String    @id @default(cuid())
+  channelId  String
+  userId     String
+  lastReadAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String    @id @default(cuid())
+  channelId String
+  userId    String
+  content   String
+  pinned    Boolean   @default(false)
+  parentId  String?
+  editedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  channel   Channel        @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id])
+  parent    ChatMessage?   @relation("Thread", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ChatMessage[]  @relation("Thread")
+  reactions ChatReaction[]
+
+  @@index([channelId, createdAt])
+  @@index([parentId])
+}
+
+model ChatReaction {
+  id        String @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+}

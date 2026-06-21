@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm ls *)",
+      "Bash(exist .next rmdir /s /q .next)",
+      "Bash(node -e \"require\\('zustand'\\)\")",
+      "Bash(node -e \"console.log\\(require.resolve\\('zustand'\\)\\)\")",
+      "Bash(mkdir -p \"C:\\\\Users\\\\XoTo\\\\Desktop\\\\fiverr-team-hub\\\\src\\\\app\\\\api\\\\conversations\\\\[id]\\\\tags\")",
+      "Bash(npx prisma *)",
+      "Bash(docker --version)",
+      "PowerShell(choco install postgresql17 --params '/Password:postgres /Port:5432' -y)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(node -e ' *)",
+      "Bash(npx vite *)",
+      "Bash(npm run *)",
+      "Bash(curl -s -b \"session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbXFqc3JiZjIwMDAwdHNjMmZmMXRoMmFlIiwiaWF0IjoxNzgxODA2NzA4LCJleHAiOjE3ODI0MTE1MDh9.b1j5MfEMh0-u4amJflzmztmTpzKcOSccaFHtArTN6pI\" http://localhost:3000/api/conversations)",
+      "Bash(python -m json.tool)",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "mcp__Claude_in_Chrome__list_connected_browsers",
+      "PowerShell(try { $r = Invoke-WebRequest -Uri http://localhost:3000/api/extension/conversations -UseBasicParsing -TimeoutSec 3; $r.StatusCode } catch { $_.Exception.Message })",
+      "PowerShell(Get-ChildItem C:\\\\Users\\\\XoTo\\\\Desktop\\\\fiverr-team-hub\\\\extension\\\\dist -Recurse -File | Select-Object @{N='Path';E={$_.FullName.Replace\\('C:\\\\Users\\\\XoTo\\\\Desktop\\\\fiverr-team-hub\\\\extension\\\\dist\\\\',''\\)}} | Format-Table -AutoSize)",
+      "PowerShell(try { \\(Invoke-WebRequest -Uri http://localhost:3000 -UseBasicParsing -TimeoutSec 3\\).StatusCode } catch { \"DOWN - $_\" })",
+      "mcp__Claude_in_Chrome__select_browser",
+      "mcp__Claude_in_Chrome__javascript_tool",
+      "Read(//c/Users/XoTo/AppData/Local/Temp/claude/C--Users-XoTo-Desktop-fiverr-team-hub/76df5b35-d299-412f-b65f-13e637ea4b64/tasks/**)",
+      "Bash(dir /b)",
+      "Bash(DATABASE_URL=\"file:./prisma/dev.db\" npx prisma db push --skip-generate)",
+      "Bash(npx tsc *)",
+      "mcp__Claude_in_Chrome__browser_batch",
+      "mcp__Claude_in_Chrome__computer",
+      "Bash(node --env-file=.env scripts/push-turso.mjs)"
+    ]
+  }
+}
