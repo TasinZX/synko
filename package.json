@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
     "pack:ext": "powershell -NoProfile -Command \"Compress-Archive -Path extension/dist/* -DestinationPath public/synko-extension.zip -Force\""
